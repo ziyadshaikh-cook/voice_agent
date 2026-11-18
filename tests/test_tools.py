@@ -25,5 +25,10 @@ def test_calculate_rejects_non_numeric_names():
         calculate("some_variable + 1")
 
 
+def test_calculate_incomplete_expression_raises_value_error_not_syntax_error():
+    with pytest.raises(ValueError):
+        calculate("7 * 8 -")
+
+
 def test_get_current_time_returns_string():
     assert isinstance(get_current_time(), str)

@@ -6,3 +6,6 @@ huggingface_hub
 ollama
 pytest
 piper-tts
+flask
+python-docx
+pypdf

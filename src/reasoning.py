@@ -1,8 +1,15 @@
 """LLM reasoning. ask_llm() is the one function that touches the network
 (localhost Ollama). parse_tool_call() is pure logic with zero I/O — this is
 the function the SRS flags as REQ-LLM-3, and it's the one to test hardest.
+
+chat_completion() below is the multi-turn version used by the web UI
+(src/conversation.py): same model, same tool contract, but it takes a full
+message history instead of a single string so the assistant has memory of
+the conversation. ask_llm() is left exactly as it was for the terminal
+agent (src/agent.py) and the existing tests.
 """
 import json
+import os
 import re
 
 import ollama
@@ -18,6 +25,11 @@ If a tool is required, respond ONLY with JSON:
 If no tool is required, respond normally.
 """
 
+# Override with `OLLAMA_MODEL=some-other-model` if you pulled a different one.
+DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "llama3.2")
+
+SYSTEM_PROMPT = f"You are a helpful Voice AI Agent.\n\n{TOOLS_DESCRIPTION}"
+
 # Matches the outermost {...} in a response, even if there's other text
 # around it (small local models often add a sentence before/after the JSON).
 _JSON_OBJECT_RE = re.compile(r"\{.*\}", re.DOTALL)
@@ -32,6 +44,22 @@ User request:
 {user_text}
 """
     response = ollama.chat(model=model, messages=[{"role": "user", "content": prompt}])
+    return response["message"]["content"]
+
+
+def chat_completion(messages, model=None):
+    """Multi-turn version of ask_llm(): takes the full conversation so far
+    (a list of {"role": ..., "content": ...} dicts, no system message) and
+    returns the assistant's reply text. The tool-call contract is identical
+    to ask_llm(), so parse_tool_call() works unchanged on the result.
+
+    Raises ollama.ResponseError / httpx.ConnectError-style exceptions as-is;
+    the caller (src/conversation.py) is responsible for turning those into a
+    clear message for the person instead of letting the process crash, since
+    "Ollama isn't running" is a very common and easily fixed local-setup gap.
+    """
+    full_messages = [{"role": "system", "content": SYSTEM_PROMPT}] + list(messages)
+    response = ollama.chat(model=model or DEFAULT_MODEL, messages=full_messages)
     return response["message"]["content"]
 
 

@@ -15,6 +15,9 @@ faster-whisper-base/
 *.onnx
 *.onnx.json
 
+# Web UI runtime files: uploads, generated voice replies, saved chat history
+tmp/
+
 # OS
 .DS_Store
 Thumbs.db

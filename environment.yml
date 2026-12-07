@@ -13,3 +13,6 @@ dependencies:
       - ollama
       - pytest
       - piper-tts
+      - flask
+      - python-docx
+      - pypdf
